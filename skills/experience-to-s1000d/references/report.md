@@ -32,7 +32,7 @@
 応答の `summary` と `verify_csdb` の `totals` から転記する。
 | 工程 | 結果 | 備考 |
 |---|---|---|
-| XSD | valid <n> / invalid <n> / schema-not-found <n> / not-run <n> | schema-not-found と not-run は「検証していない」 |
+| XSD | valid <n> / invalid <n> / schema-not-found <n> / not-run <n> | schema-not-found と not-run は「検証していない」。`schema.missingIssue` があれば「Issue <needed> の XSD なし（見つかったのは Issue <found>）」と足りない版を書く |
 | BREX | passed <n> / violations <n> / incomplete <n> / not-run <n> | `manualChecks` は人の確認が要る項目 |
 | 参照 | resolved <n> / unresolved <n> | 内訳: 素材の原本なし <n>、仕様書への参照のみ <n>、その他 <n> |
 
