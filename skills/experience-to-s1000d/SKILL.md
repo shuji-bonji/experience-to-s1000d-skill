@@ -50,8 +50,21 @@ writer か verify が未接続なら、変換は成立しない。次を伝え�
 | 責任企業・作成者 | `responsiblePartnerCompany`、`originator` | 省略すると ICN の CAGE コード |
 | 素材の置き場所 | `assetBaseDir` | 図の原本（PNG など）。無いと ICN の参照が解決できない |
 | 一部だけ変換するか | `topics` | Topic の id の配列。省略すると全部（用語集の DM は全部のときだけ作られる） |
+| S1000D の版 | `issue` | 新しく作る DM・PM の S1000D の版。利用者が指定したときだけ渡す。省くと、利用者の設定の版、設定が無ければ Issue 7（下の「作る DM の S1000D の版」） |
 
 マニュアルの JSON の検査（`validateManual` 相当）は `convert_manual` が行う。この Skill は行わない。
+
+#### 作る DM の S1000D の版（`issue`）
+
+新しく作る DM・PM の S1000D の版（Issue 7、4.2 など）は、プロジェクトが決める。**Skill は決めない。**（s1000d-writer-mcp 0.15.0 以降）
+
+1. 利用者が版を指定したときだけ、`issue` に渡す（`"4.2"`。パッチの版は英字まで書く: `"4.1.A"`）
+2. 指定が無ければ `issue` を省く。省くと、利用者の設定（環境変数 `S1000D_DEFAULT_ISSUE`、または設定ファイル `~/.config/s1000d-stack/config.json` の `defaultIssue`）の版で作られる。設定も無ければ Issue 7 になる
+3. 出力先の CSDB に DM が既にあるときは、reader の `list_data_modules` の `issue`（DM ごとの S1000D の版）を見る。`convert_manual` の前に、CSDB にある版と、これから作る版（利用者の指定。無ければ設定か Issue 7）を利用者に伝え、その版でよいかを確かめる。CSDB の版に合わせて `issue` を勝手に渡さない。CSDB には版の違う DM が同居でき、どの版で作るかはプロジェクトの決定である
+4. 応答の `_notes` の `issue:` で始まる文に、作った版と、それが引数・設定・組み込みの既定のどれで決まったかが書いてある。報告にその版を書く。設定の誤り（`"defaultIssue" … it is ignored`）が `_notes` にあれば、設定した版ではなく Issue 7 で作られているので、利用者に伝えて止まる
+5. 設定は利用者のもの。Skill は設定ファイルや環境変数を書き換えない。既にある DM を別の版に書き換えることもしない（その操作は無い）
+
+`input-error` の `detail` の末尾に `This was to be built for S1000D Issue …` とあるときは、設定の版に置けないものを、マニュアルから作った下書きが含んでいる。マニュアルのその箇所を直すか、別の版で作るかを利用者に聞く。
 
 ### Phase 1 — 採番の規則を決める
 
