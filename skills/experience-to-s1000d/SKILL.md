@@ -112,6 +112,8 @@ writer か verify が未接続なら、変換は成立しない。次を伝え�
 | `schema.state: schema-not-found` で、`schema.missingIssue` がある | 「この文書は S1000D Issue <needed> だが、置かれている XSD は Issue <found> だけで、XSD 検証は行われていない」。**作業を止め**、足りない版を伝える（下の「文書の版の XSD が無いとき」） | 「合格」「問題なし」。別の版の XSD で確かめたことにする書き方 |
 | `brex.state: passed` | 「機械で検査できる BREX のルールで違反なし。`manualChecks` は人の確認が要る」 | 「BREX 準拠」 |
 | `brex.state: incomplete` / `not-run` | 「BREX は未確認」 | 「合格」 |
+| `brex.missingIssue` がある（`brex.state` は `incomplete`） | 「この文書は S1000D Issue <needed> だが、BREX の連鎖は Issue <found> の既定 BREX（`brex.mismatchedDefaultBrex`）につながっていて、既定 BREX には照合されていない」。利用者に伝える（下の「既定 BREX に照合していないとき」） | 「BREX は合格」「既定 BREX に通った」 |
+| `brex.defaultBrexReached` が `false`（`brex.state` は `passed` でもあり得る） | 「連鎖の <layers> 層に照合した。連鎖は S1000D の既定 BREX に届いておらず、既定 BREX の決まりには照合していない」 | 「既定 BREX に照合して違反なし」 |
 | `references.state: unresolved` | 内訳を確かめて書く（次の注意） | 一括で「参照切れ」「問題なし」 |
 
 #### 文書の版の XSD が無いとき（`schema.missingIssue`）
@@ -128,6 +130,14 @@ writer か verify が未接続なら、変換は成立しない。次を伝え�
 
 > [!NOTE]
 > 仕様書の章への `dmRef`（モデル識別コード `S1000D`）は、プロジェクトの CSDB に無いのが通常で、誤りではない。`verification.references` に `specificationReferences`（件数）が付く版では、これは `unresolvedCount` に入らず、仕様書への参照だけが残っていても `references.state` は `resolved` になる。そのときは「参照はすべて解決。仕様書への参照 N 件は CSDB の外」と書く。`specificationReferences` が付かない古い版では、`references.state` が `unresolved` でも、原因が仕様書への参照だけのことがある。`fixes[]` が空で `omitted.specificationReferences` が `unresolvedCount` と同じなら、残りは仕様書への参照だけなので、「仕様書への参照のみ未解決」と書く。内訳に迷ったら verify の `check_references` で確かめる。
+
+#### 既定 BREX に照合していないとき（`brex.missingIssue`・`brex.defaultBrexReached`）
+
+s1000d-writer-mcp 0.16.0・s1000d-verify-mcp 0.15.0・s1000d-reader-mcp 0.21.0 以降は、既定 BREX を文書の S1000D の版に合わせて扱う。既定 BREX は、その版の仕様書の決まりを書いたもので、版ごとに DMC が違う（Issue 7 は `S1000D-J-04-10-0301-00A-022A-D`、Issue 4.2 は `S1000D-F-…`）。
+
+- **`brex.missingIssue` があるとき**（例: `{ "needed": "4.2", "found": ["7"] }`）: 文書か、連鎖の中の BREX が、文書と違う版の既定 BREX を `brexDmRef` で指している。MCP は、その既定 BREX には照合しない（違う版の決まりに通っても、文書の版の決まりに沿っていることは分からない）。`brex.state` は `incomplete` になる。利用者に、文書の版（`needed`）、連鎖がつながっていた既定 BREX（`brex.mismatchedDefaultBrex`）とその版（`found`）を伝える。**どの BREX に従うかはプロジェクトの決定なので、`brexDmRef` を勝手に書き換えない。** 版は、パッチを外した元の版で比べられている（`4.1` の文書と、`S1000D_4-1-A` を宣言する既定 BREX は同じ版）
+- **`brex.defaultBrexReached` が `false` のとき**: 照合した層の中に、S1000D の既定 BREX が無い。連鎖が、自分自身を参照する自作の BREX で終わっている場合などである。`brex.state` は `passed` のままのことがある。報告には「連鎖の層に照合した。既定 BREX の決まりには照合していない」と書く。`_notes` にも同じ内容の文がある
+- BREX の `incomplete` は、書き込みを止めない（書き込みの条件は XSD の結果）。書く前に、上の内容を利用者に伝えて確かめる
 
 ### Phase 5 — 残った修正を片付ける
 
