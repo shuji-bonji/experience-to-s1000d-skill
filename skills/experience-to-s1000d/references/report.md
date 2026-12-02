@@ -34,6 +34,7 @@
 |---|---|---|
 | XSD | valid <n> / invalid <n> / schema-not-found <n> / not-run <n> | schema-not-found と not-run は「検証していない」。`schema.missingIssue` があれば「Issue <needed> の XSD なし（見つかったのは Issue <found>）」と足りない版を書く |
 | BREX | passed <n> / violations <n> / incomplete <n> / not-run <n> | `manualChecks` は人の確認が要る項目 |
+| 照合した BREX | <「<BREX の DMC>（発行番号 <used>）」ごとに、照合した文書の件数。照合した層が無ければ「なし」> | 各文書の `brex.layerIssues[]` から書く。`verify_csdb` の `totals.brexNewerIssueAvailable`（もっと新しい版がある）・`brexRequestedIssueNotFound`（指した版が無く別の版で照合した）・`brexInWork`（作業中の版で照合した）が 1 以上なら、件数とその旨を必ず書く。`not-run` で `brex.noBrexDmRef` が `optional`・`not-in-schema` の文書は「`brexDmRef` の無い文書（誤りではない）」と書く |
 | 参照 | resolved <n> / unresolved <n> | 内訳: 素材の原本なし <n>、仕様書への参照のみ <n>、その他 <n> |
 
 - 検証した範囲: <変換直後の検証 / verify_csdb で CSDB 全体 / 両方>
