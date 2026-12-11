@@ -34,6 +34,7 @@ writer か verify が未接続なら、変換は成立しない。次を伝え�
 - `/plugin install s1000d-writer-mcp@shuji-bonji` と `/plugin install s1000d-verify-mcp@shuji-bonji`
 - または `npx @shuji-bonji/s1000d-writer-mcp` と `npx @shuji-bonji/s1000d-verify-mcp`
 - XSD 検証には、利用者が s1000d.org から入手した配布物の展開先を `S1000D_SPEC_DIR` に指定する必要がある（Claude Desktop の plugin では環境変数が渡らないので `~/.config/s1000d-stack/config.json` の `specDir` に書く）
+- 出力先の CSDB は起動時の設定（`S1000D_CSDB_DIR`、または設定ファイルの `csdbDirs`）だけで決まる。マニュアルの JSON と素材を置いたフォルダーは、入力の置き場所（`S1000D_INPUT_DIRS`、または設定ファイルの `inputDirs`。読むだけ）に設定する。CSDB の検証のレポートをファイルに書き出すなら、レポートの出力先（`S1000D_REPORT_DIR`、または `reportDir`）も設定する。書いたら MCP を起動し直す。ツールの引数で `csdbDirs`・`reportPath` は渡せない（writer 0.21.0・verify 0.20.0 以降。渡すと `argument-removed`）。設定の外のファイルを読ませるための別の道は探さず、利用者に設定を頼む
 
 ## 手順
 
@@ -43,8 +44,8 @@ writer か verify が未接続なら、変換は成立しない。次を伝え�
 
 | 項目 | 引数 | 確かめること |
 |---|---|---|
-| マニュアルの JSON | `manualPath` | 絶対パス。相対の素材パス（`Asset.source.path`）は、このファイルの場所から解決される |
-| 出力先の CSDB | `csdbDirs` | 1 件目が書き込み先。**無いと、参照を解決できず、書き込みもできない**（応答に `No CSDB folders` の注記が付く） |
+| マニュアルの JSON | `manualPath` | 絶対パスか、入力の置き場所を基準にした相対パス（例 `kenbaiki/manual.json`）。入力の置き場所か CSDB の中に限る。相対の素材パス（`Asset.source.path`）は、このファイルの場所から解決され、素材も同じ範囲の中に限る |
+| 出力先の CSDB | （設定の `csdbDirs` / `S1000D_CSDB_DIR`。引数は無い） | 1 件目が書き込み先。**設定されていないと、参照を解決できず、書き込みもできない**（応答に `No CSDB folders` の注記が付く）。無ければ利用者に設定と MCP の起動し直しを頼む |
 | 機密区分 | `securityClassification` | **必須。** マニュアルに持ち主が無いので利用者に聞く。値は解釈されず、そのまま書かれる。プロジェクトの BREX が許す値は brex の `lookup_value`（`target: "securityClassification"`）で読める |
 | 言語 | `language` | 省略するとマニュアルの `language`（`ja` は `ja-JP`）。地域が必要なら BCP 47 で渡す |
 | 責任企業・作成者 | `responsiblePartnerCompany`、`originator` | 省略すると ICN の CAGE コード |
@@ -84,7 +85,7 @@ writer か verify が未接続なら、変換は成立しない。次を伝え�
 
 ### Phase 3 — 書かずに変換する
 
-`convert_manual` を `write: false`、`includeXml: false` で呼ぶ。引数は Phase 0〜2 で決めたもの。`csdbDirs` は渡す。
+`convert_manual` を `write: false`、`includeXml: false` で呼ぶ。引数は Phase 0〜2 で決めたもの。
 
 `input-error` が返ったら `error.path` と `error.detail` を利用者に伝え、直して呼び直す（例: `/allocation/rules/infoCodeByKind/fault` は故障探求の情報コードが無い）。何も書かれていない。
 
@@ -179,7 +180,7 @@ s1000d-writer-mcp 0.17.0・s1000d-verify-mcp 0.16.0・s1000d-reader-mcp 0.22.0 �
 
 ### Phase 6 — 書き込む
 
-1. 書き込み先（`csdbDirs` の 1 件目）、書く DM と PM の数、素材のコピーの有無を利用者に示し、**確認を得る**
+1. 書き込み先（設定の CSDB の 1 件目）、書く DM と PM の数、素材のコピーの有無を利用者に示し、**確認を得る**
 2. `convert_manual` を `write: true` で呼ぶ。`overwrite` は既定の `false` のまま。`write-conflict` が返ったら、同じ名前のファイルがあるので、上書きするかを利用者に聞く
 3. XSD に違反する DM は書かれない（`schema-invalid`）。`allowInvalid: true` は、利用者が明示したときだけ。文書の版の XSD が無い DM も書かれない（`schema-issue-mismatch`。原本もコピーされない。`allowInvalid: true` でも書けない）。Phase 4 の「文書の版の XSD が無いとき」に従う
 4. 各 DM の `written`（書いたパス）と `summary.written`（件数）を控える
@@ -187,12 +188,12 @@ s1000d-writer-mcp 0.17.0・s1000d-verify-mcp 0.16.0・s1000d-reader-mcp 0.22.0 �
 
 ### Phase 7 — CSDB 全体を確かめる
 
-`verify_csdb` を `csdbDirs` で呼ぶ。`totals`（`schemaValid`、`schemaInvalid`、`schemaNotFound`、`brexPassed`、`brexViolations`、`brexIncomplete`、`referencesUnresolved`、`unreadable`）を、Phase 4 の書き方で報告する。
+`verify_csdb` を呼ぶ（対象は設定の CSDB）。`totals`（`schemaValid`、`schemaInvalid`、`schemaNotFound`、`brexPassed`、`brexViolations`、`brexIncomplete`、`referencesUnresolved`、`unreadable`）を、Phase 4 の書き方で報告する。
 
 - **書いた直後のファイルが見えること。** verify 0.6.1・reader 0.7.1 以降は、サーバーを起動した後に書いたファイルも次の呼び出しから見える。それより古い版は、起動時に作った CSDB の索引を使い続けるので、書いた直後の DM・PM が見えない（見つからない、件数に入らない）ことがある。その場合は、該当の MCP（verify・reader）を起動し直してからやり直す。`totals.verified` が Phase 6 で書いた件数より少ないときは、まずこれを疑う
-- 件数が多いときは `offset` / `limit` で分けて読む。全件の詳細は `reportPath` で JSON に書き出せる
+- 件数が多いときは `offset` / `limit` で分けて読む。全件の詳細は `reportFile`（レポートの出力先 `S1000D_REPORT_DIR` の中のファイル名。例 `2026-12-12/csdb.json`。サブフォルダーはサーバーが作る）で JSON に書き出せる。同じ名前のファイルがあると `report-exists` で断られる。上書きは利用者が明示したときだけ `overwrite: true`
 - 違反があれば、`suggest_fixes` でその DM の候補を得て Phase 5 に戻る
-- **`totals` を読むときの注意（spec モード: 配布物の既定 BREX を使うとき）。** 既定 BREX は仕様書の配布物（`S1000D_SPEC_DIR`）の中にあり、CSDB のフォルダーには無い。`csdbDirs` に書き込み先だけを渡すと、DM の `brexDmRef` が指す既定 BREX への参照が、未解決（`referencesUnresolved`）として数えられることがある（core 0.8.1 以降、つまり verify 0.6.1 では、BREX の工程でたどれた層は解決済みになる）。逆に、`verify_csdb` に既定 BREX のフォルダーまで渡すと、既定 BREX 自身の DM も検証の対象に入り、`verified`・`brexPassed` などの件数に加わる。変換した DM の件数と合わせるときは、`results[]` の `path` で分けて数え、残った未解決は `check_references` の内訳で確かめる
+- **`totals` を読むときの注意（spec モード: 配布物の既定 BREX を使うとき）。** 既定 BREX は仕様書の配布物（`S1000D_SPEC_DIR`）の中にあり、CSDB のフォルダーには無い。CSDB に書き込み先だけを設定していると、DM の `brexDmRef` が指す既定 BREX への参照が、未解決（`referencesUnresolved`）として数えられることがある（core 0.8.1 以降、つまり verify 0.6.1 では、BREX の工程でたどれた層は解決済みになる）。逆に、CSDB の設定に既定 BREX のフォルダーまで入れると、既定 BREX 自身の DM も検証の対象に入り、`verified`・`brexPassed` などの件数に加わる。変換した DM の件数と合わせるときは、`results[]` の `path` で分けて数え、残った未解決は `check_references` の内訳で確かめる
 - reader があれば、`read_data_module`（`section: "outline"`）で変換結果を構造として見せられる。機密区分が付いているので、本文を引用する前に利用者に確かめる
 
 ### Phase 8 — Conversion Report
